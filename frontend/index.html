@@ -1,0 +1,1388 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OsuCoach — Coaching osu!lazer</title>
+  <link rel="stylesheet" href="/static/css/common.css?v=20" />
+  <link rel="stylesheet" href="/static/css/dashboard.css?v=20" />
+</head>
+<body>
+  <div class="sidebar-scrim" id="sidebar-scrim"></div>
+
+  <div class="app-shell">
+    <!-- ==================== SIDEBAR NAVIGATION RAIL ==================== -->
+    <aside class="sidebar" id="sidebar" aria-label="Navigation principale">
+      <div class="sidebar-brand">
+        <a href="/" class="brand-link">
+          <div class="brand-mark" aria-hidden="true">
+            <span class="brand-mark-inner"></span>
+          </div>
+          <div class="brand-text">
+            <h1>OsuCoach</h1>
+            <span>osu!lazer coaching</span>
+          </div>
+        </a>
+        <button class="sidebar-close-btn" id="btn-close-sidebar" aria-label="Fermer le menu">×</button>
+      </div>
+
+      <nav class="sidebar-nav" role="tablist" aria-label="Vues principales">
+        <div class="sidebar-section-label">Analyse</div>
+
+        <button class="nav-tab active" data-tab="run" role="tab" aria-selected="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+          <span>Analyse de Run</span>
+        </button>
+
+        <button class="nav-tab" data-tab="session" role="tab" aria-selected="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><path d="M8 14h.01M12 14h4"/></svg>
+          <span>Récap de Session</span>
+        </button>
+
+        <button class="nav-tab" data-tab="history" role="tab" aria-selected="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          <span>Progression</span>
+          <span class="nav-badge" id="nav-runs-count">0</span>
+        </button>
+
+        <button class="nav-tab" data-tab="maps" role="tab" aria-selected="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+          <span>Mes Maps</span>
+          <span class="nav-badge" id="nav-maps-count">0</span>
+        </button>
+
+        <button class="nav-tab" data-tab="live" role="tab" aria-selected="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h4l3-9 5 18 3-9h5"/></svg>
+          <span>Moniteur Live</span>
+          <span class="nav-live-dot" id="nav-live-dot"></span>
+        </button>
+
+        <button class="nav-tab" data-tab="wiki" role="tab" aria-selected="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          <span>Wiki / Glossaire</span>
+          <span class="nav-badge" id="nav-wiki-count">0</span>
+        </button>
+      </nav>
+
+      <!-- Accès rapide aux dernières runs -->
+      <section class="sidebar-recent" aria-label="Dernières runs">
+        <div class="recent-header">
+          <span class="sidebar-section-label">Runs récentes</span>
+          <span class="recent-count tabular" id="sidebar-recent-count">—</span>
+        </div>
+        <div class="recent-list" id="sidebar-recent-list">
+          <div class="recent-empty">Aucune run enregistrée</div>
+        </div>
+      </section>
+
+      <!-- Dock inférieur : statut tosu, simulation, IA, OBS -->
+      <div class="sidebar-footer">
+        <div class="conn-card" id="conn-pill" data-state="offline">
+          <span class="dot"></span>
+          <div class="conn-card-text">
+            <strong id="conn-label">Connexion...</strong>
+            <span id="conn-sub">osu!lazer · tosu</span>
+          </div>
+        </div>
+
+        <div class="sidebar-actions-row">
+          <button class="btn btn-primary btn-sm" id="btn-sim-live" title="Lance une run simulée de 14s visible en temps réel (Raccourci : S)">
+            <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+            Simuler (14s)
+          </button>
+          <button class="btn btn-ghost btn-icon-only" id="btn-sim-instant-side" title="Générer une run démo instantanée">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          </button>
+        </div>
+
+        <div class="sidebar-tools-grid">
+          <button class="btn btn-ghost btn-sm" id="btn-open-ai" title="Configurer le Coach IA (Local / Ollama / Gemini / OpenAI)">
+            <span class="ai-dot" id="ai-dot"></span>
+            <span id="ai-btn-label">Coach Local</span>
+          </button>
+          <button class="btn btn-ghost btn-sm" id="btn-copy-obs" title="Copie l'URL transparente pour OBS Browser Source">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            URL OBS
+          </button>
+        </div>
+
+        <a class="btn btn-ghost btn-sm" href="/overlay?bg=black" target="_blank" rel="noopener" style="width:100%">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+          Ouvrir l'Overlay
+        </a>
+      </div>
+    </aside>
+
+    <!-- ==================== MAIN STAGE ==================== -->
+    <div class="main-stage">
+      <!-- Slim Sticky Topbar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="mobile-menu-btn" id="btn-open-sidebar" aria-label="Ouvrir le menu">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <div class="view-breadcrumb">
+            <span class="view-title" id="topbar-view-title">Analyse de Run</span>
+            <span class="topbar-sep">/</span>
+            <span class="topbar-live-map" id="live-map-name">En attente d'une partie osu!lazer...</span>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <div class="topbar-telemetry">
+            <span class="state-badge" id="live-state-badge">MENU</span>
+            <div class="ticker-item">
+              <span>UR</span>
+              <strong class="tabular" id="mini-ur">0.0 / 0.0</strong>
+            </div>
+            <div class="ticker-item">
+              <span>Off</span>
+              <strong class="tabular tone-sync" id="mini-offset">0 ms</strong>
+            </div>
+            <div class="ticker-item">
+              <span>K1/K2</span>
+              <strong class="tabular" id="mini-keys">50/50 · —</strong>
+            </div>
+            <div class="ticker-item">
+              <strong class="tabular tone-sync" id="mini-drift">STABLE</strong>
+            </div>
+          </div>
+          <button class="topbar-wiki-btn" id="btn-open-wiki" title="Ouvrir le Wiki / Glossaire des termes osu! (Raccourci : 6)">
+            <span>?</span>
+            <small>Wiki</small>
+          </button>
+        </div>
+      </header>
+
+      <!-- Live Telemetry Dock (apparaît automatiquement en jeu ou en simulation) -->
+      <section class="live-dock hidden" id="live-dock" aria-label="Télémétrie temps réel">
+        <div class="live-dock-map">
+          <div class="live-dock-kicker"><i></i><span id="dock-mode-label">EN JEU · OSU!LAZER</span></div>
+          <div class="live-dock-title" id="dock-map-title">—</div>
+          <div class="live-dock-sub tabular" id="dock-map-sub">Acc 100.00% · Combo 0x</div>
+        </div>
+
+        <div class="hit-error-bar-wrap">
+          <div class="heb-labels tabular">
+            <span class="tone-early">◀ Tôt (-60ms)</span>
+            <span>Hit Error Live</span>
+            <span class="tone-late">Tard (+60ms) ▶</span>
+          </div>
+          <canvas id="live-heb-canvas" class="hit-error-canvas" height="36"></canvas>
+        </div>
+
+        <div class="live-dock-metrics">
+          <div class="live-stat">
+            <span>UR 30</span>
+            <strong class="tabular" id="dock-ur">0.0</strong>
+          </div>
+          <div class="live-stat">
+            <span>Rythme</span>
+            <strong class="tabular" id="dock-bpm">—</strong>
+          </div>
+          <div class="keycap-pair">
+            <div class="keycap" id="dock-k1">K1<small id="dock-k1-pct">50%</small></div>
+            <div class="keycap" id="dock-k2">K2<small id="dock-k2-pct">50%</small></div>
+          </div>
+        </div>
+      </section>
+
+      <main class="workspace">
+        <!-- ==================== ONGLET 1 : ANALYSE DE RUN ==================== -->
+        <div id="tab-run" class="tab-panel">
+          <section class="empty-state" id="empty-state">
+            <div class="empty-ring">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/></svg>
+            </div>
+            <h2>Prêt à analyser ta prochaine map</h2>
+            <p>
+              Joue normalement sur <strong>osu!lazer</strong> avec <code>tosu</code> actif : dès que tu atteins l'écran
+              <strong>Results</strong>, ton bilan complet (profil radar, timeline interactive, patterns &amp; diagnostic Aim/Tapping) apparaît automatiquement ici.
+            </p>
+            <div class="empty-actions">
+              <button class="btn btn-primary" id="btn-empty-sim">Lancer une simulation (14s)</button>
+              <button class="btn btn-ghost" id="btn-empty-instant">Générer un exemple instantané</button>
+            </div>
+          </section>
+
+          <div id="report-view" class="hidden" style="display:flex;flex-direction:column;gap:18px;">
+            <!-- HERO DE LA RUN -->
+            <section class="hero-card" id="run-hero">
+              <div class="hero-main">
+                <div class="rank-emblem" id="rep-rank" data-rank="A">A</div>
+                <div class="hero-info">
+                  <div class="tag-row">
+                    <span class="pill pill-accent" id="rep-source">LIVE</span>
+                    <span id="rep-mods-wrap"></span>
+                    <span class="pill pill-subtle" id="rep-coach-badge">Coach Local</span>
+                    <span class="pill pill-subtle tabular" id="rep-date">—</span>
+                    <button class="btn btn-ghost btn-sm" id="btn-view-map-history" title="Voir toutes mes runs et ma progression sur cette map">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+                      <span id="btn-view-map-history-label">Suivi sur cette map</span>
+                    </button>
+                    <button class="btn btn-primary btn-sm" id="btn-open-full-replay" title="Regarder le replay complet de la map avec timeline scrollable des erreurs">
+                      <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                      <span id="btn-open-full-replay-label">Replay complet</span>
+                    </button>
+                  </div>
+                  <h2 id="rep-title">—</h2>
+                  <p class="hero-sub" id="rep-subtitle">—</p>
+                  <div class="beatmap-specs" id="rep-specs"></div>
+                  <div class="coach-verdict" id="rep-verdict-box">
+                    <p id="rep-verdict">—</p>
+                    <button class="btn btn-ai hidden" id="btn-ai-run" title="Reformuler avec le Coach IA configuré">
+                      ✦ Analyser avec l'IA
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="hero-metrics">
+                <div class="hero-metrics-top">
+                  <div class="ring-stat" id="ring-acc">
+                    <svg viewBox="0 0 88 88">
+                      <circle class="ring-bg" cx="44" cy="44" r="36"></circle>
+                      <circle class="ring-fg" id="ring-acc-fg" cx="44" cy="44" r="36"></circle>
+                    </svg>
+                    <div class="ring-label">
+                      <strong class="tabular" id="rep-acc">0.0%</strong>
+                      <span>Précision</span>
+                    </div>
+                  </div>
+                  <div class="hero-kpi-grid tabular">
+                    <div class="stat-tile"><span>Unstable Rate <button class="help-chip" data-wiki-term="ur" title="C'est quoi l'Unstable Rate (UR) ?">?</button></span><strong id="rep-ur">0.0</strong></div>
+                    <div class="stat-tile"><span>Offset moyen <button class="help-chip" data-wiki-term="offset" title="C'est quoi l'Offset moyen ?">?</button></span><strong id="rep-offset">0 ms</strong></div>
+                    <div class="stat-tile"><span>Combo max</span><strong id="rep-combo">0x</strong></div>
+                    <div class="stat-tile"><span id="rep-fourth-label">Dérive</span><strong id="rep-fourth-val">STABLE</strong></div>
+                  </div>
+                </div>
+                <div class="judgment-strip">
+                  <div class="judgment-bar" id="rep-judgment-bar">
+                    <div class="j-seg j300" id="jbar-300" style="width:100%"></div>
+                    <div class="j-seg j100" id="jbar-100" style="width:0%"></div>
+                    <div class="j-seg j50" id="jbar-50" style="width:0%"></div>
+                    <div class="j-seg jmiss" id="jbar-miss" style="width:0%"></div>
+                  </div>
+                  <div class="judgment-counts tabular" id="rep-hits"></div>
+                </div>
+              </div>
+            </section>
+
+            <!-- PROFIL RADAR + 4 COMPÉTENCES -->
+            <section class="skills-bento">
+              <div class="card radar-card">
+                <div class="section-head" style="width:100%;margin-bottom:6px;">
+                  <div class="section-head-title">
+                    <h3>Profil de la run</h3>
+                  </div>
+                  <span class="pill pill-subtle tabular" id="rep-avg-skill">— / 100</span>
+                </div>
+                <canvas id="skill-radar-canvas" width="240" height="210"></canvas>
+              </div>
+
+              <div class="skills-grid-4">
+                <div class="skill-meter-card" data-skill="aim">
+                  <div class="sm-top">
+                    <span class="sm-label"><i class="sm-dot"></i>Aim</span>
+                    <strong class="sm-score tabular" id="rsk-aim">—<small>/100</small></strong>
+                  </div>
+                  <div class="sp-track"><div class="sp-fill" id="rsk-aim-bar"></div></div>
+                  <div class="sm-foot"><span id="rsk-aim-grade">—</span><span>Précision curseur &amp; jumps</span></div>
+                </div>
+
+                <div class="skill-meter-card" data-skill="tapping">
+                  <div class="sm-top">
+                    <span class="sm-label"><i class="sm-dot"></i>Tapping</span>
+                    <strong class="sm-score tabular" id="rsk-tapping">—<small>/100</small></strong>
+                  </div>
+                  <div class="sp-track"><div class="sp-fill" id="rsk-tapping-bar"></div></div>
+                  <div class="sm-foot"><span id="rsk-tapping-grade">—</span><span>Stabilité UR &amp; rythme</span></div>
+                </div>
+
+                <div class="skill-meter-card" data-skill="reading">
+                  <div class="sm-top">
+                    <span class="sm-label"><i class="sm-dot"></i>Reading</span>
+                    <strong class="sm-score tabular" id="rsk-reading">—<small>/100</small></strong>
+                  </div>
+                  <div class="sp-track"><div class="sp-fill" id="rsk-reading-bar"></div></div>
+                  <div class="sm-foot"><span id="rsk-reading-grade">—</span><span>Lecture AR &amp; densité</span></div>
+                </div>
+
+                <div class="skill-meter-card" data-skill="stamina">
+                  <div class="sm-top">
+                    <span class="sm-label"><i class="sm-dot"></i>Stamina</span>
+                    <strong class="sm-score tabular" id="rsk-stamina">—<small>/100</small></strong>
+                  </div>
+                  <div class="sp-track"><div class="sp-fill" id="rsk-stamina-bar"></div></div>
+                  <div class="sm-foot"><span id="rsk-stamina-grade">—</span><span>Tenue de tempo &amp; dérive</span></div>
+                </div>
+              </div>
+            </section>
+
+            <!-- POINTS FORTS vs PLAN D'ACTION -->
+            <div class="grid-2">
+              <section class="card card-positive">
+                <div class="section-head">
+                  <div class="section-head-title">
+                    <span class="section-icon pos">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                    </span>
+                    <h3>Ce qui a bien fonctionné</h3>
+                  </div>
+                  <span class="pill pill-emerald">Points forts</span>
+                </div>
+                <div class="insight-list" id="strengths-list"></div>
+              </section>
+
+              <section class="card card-focus">
+                <div class="section-head">
+                  <div class="section-head-title">
+                    <span class="section-icon focus">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>
+                    </span>
+                    <h3>Plan d'action — Prochaines maps</h3>
+                  </div>
+                  <span class="pill pill-accent">Priorités</span>
+                </div>
+                <div class="insight-list" id="action-plan-grid"></div>
+              </section>
+            </div>
+
+            <!-- TIMELINE INTERACTIVE + HISTOGRAMME DE DISTRIBUTION -->
+            <section class="telemetry-deck">
+              <div class="card">
+                <div class="section-head">
+                  <div class="section-head-title">
+                    <span class="section-icon cyan">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                    </span>
+                    <h3>Chronologie des Hit Errors (ms)</h3>
+                  </div>
+                  <div class="chart-toolbar">
+                    <div class="segmented" id="timeline-filter">
+                      <button class="seg-btn active" data-mode="all">Tout</button>
+                      <button class="seg-btn" data-mode="errors">Erreurs</button>
+                    </div>
+                    <div class="legend-row">
+                      <span><i class="lg-dot" style="background:var(--osu-300)"></i>300</span>
+                      <span><i class="lg-dot" style="background:var(--osu-100)"></i>100</span>
+                      <span><i class="lg-dot" style="background:var(--osu-50)"></i>50</span>
+                      <span><i class="lg-dot" style="background:var(--osu-miss)"></i>Miss</span>
+                      <span><i class="lg-line"></i>Moyenne</span>
+                      <span><i class="lg-dot" style="background:var(--violet)"></i>Diffspikes</span>
+                    </div>
+                    <button class="btn btn-ghost btn-sm" id="btn-expand-timeline" title="Ouvrir en grand écran avec zoom et filtres">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+                      Agrandir
+                    </button>
+                  </div>
+                </div>
+                <div class="canvas-wrap">
+                  <canvas id="timeline-canvas" height="236"></canvas>
+                  <div class="chart-tooltip hidden" id="timeline-tooltip"></div>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="section-head">
+                  <div class="section-head-title">
+                    <h3>Distribution timing</h3>
+                  </div>
+                  <span class="section-hint tabular" id="hist-ur-badge">UR —</span>
+                </div>
+                <div class="canvas-wrap">
+                  <canvas id="histogram-canvas" height="170"></canvas>
+                </div>
+                <div class="hist-stats-row tabular">
+                  <div class="hist-mini">
+                    <span>Tôt (&lt;-5ms)</span>
+                    <strong class="tone-early" id="hist-early-pct">0%</strong>
+                  </div>
+                  <div class="hist-mini">
+                    <span>Centré</span>
+                    <strong class="tone-sync" id="hist-sync-pct">0%</strong>
+                  </div>
+                  <div class="hist-mini">
+                    <span>Tard (&gt;+5ms)</span>
+                    <strong class="tone-late" id="hist-late-pct">0%</strong>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- PATTERNS + DIAGNOSTIC MÉCANIQUE -->
+            <div class="grid-2">
+              <section class="card">
+                <div class="section-head">
+                  <div class="section-head-title">
+                    <span class="section-icon violet">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+                    </span>
+                    <h3>Maîtrise par pattern <button class="help-chip" data-wiki-term="burst_stream" title="Comprendre les patterns (Jumps, Bursts, Sliders, Reading)">?</button></h3>
+                  </div>
+                  <div class="chart-toolbar">
+                    <div class="legend-row">
+                      <span><i class="lg-dot" style="background:var(--osu-300)"></i>300</span>
+                      <span><i class="lg-dot" style="background:var(--osu-100)"></i>100</span>
+                      <span><i class="lg-dot" style="background:var(--osu-50)"></i>50</span>
+                      <span><i class="lg-dot" style="background:var(--osu-miss)"></i>Miss</span>
+                    </div>
+                    <span class="pill pill-subtle tabular" id="rep-total-errors">0 erreurs</span>
+                  </div>
+                </div>
+                <div class="pattern-list" id="pattern-list"></div>
+
+                <div class="subsection">
+                  <h4>Anatomie des Bursts &amp; Streams · Entrée → Milieu → Sortie</h4>
+                  <div class="stream-seg-grid" id="stream-seg-grid"></div>
+                </div>
+              </section>
+
+              <section class="card">
+                <div class="section-head">
+                  <div class="section-head-title">
+                    <span class="section-icon focus">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4m0 12v4M4.93 4.93l2.83 2.83m8.48 8.48l2.83 2.83M2 12h4m12 0h4M4.93 19.07l2.83-2.83m8.48-8.48l2.83-2.83"/></svg>
+                    </span>
+                    <h3>Diagnostic mécanique · Aim vs Tapping <button class="help-chip" data-wiki-term="under_aim" title="Comprendre Under-aim, Over-aim, Off-axis, Edge-hits...">?</button></h3>
+                  </div>
+                  <span class="pill" id="cursor-mode-badge">Inféré</span>
+                </div>
+                <div id="mech-summary"></div>
+
+                <div class="subsection">
+                  <div class="sub-head">
+                    <h4>Symétrie des doigts (K1 / K2) <button class="help-chip" data-wiki-term="singletap" title="Single-tap, Hybride, Alternance et Temps d'appui">?</button></h4>
+                    <span class="pill pill-subtle" id="tapping-style-badge">Alternance</span>
+                  </div>
+                  <div class="finger-tug" id="finger-tug"></div>
+                  <div class="finger-grid" id="finger-grid"></div>
+                </div>
+              </section>
+            </div>
+
+            <!-- ANALYSE SPATIALE PLAYFIELD 512x384 + REPLAY DES MISS -->
+            <section class="grid-2" id="playfield-section">
+              <div class="card">
+                <div class="section-head">
+                  <div class="section-head-title">
+                    <span class="section-icon cyan">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="14" rx="2"/><circle cx="12" cy="11" r="3"/><path d="M8 21h8"/></svg>
+                    </span>
+                    <h3>Playfield 512×384 · Zones &amp; Replay</h3>
+                  </div>
+                  <div class="chart-toolbar">
+                    <div class="segmented" id="pf-mode-switch">
+                      <button class="seg-btn active" data-pf="heatmap">Heatmap Zones</button>
+                      <button class="seg-btn" data-pf="replay">Replay Miss</button>
+                    </div>
+                    <button type="button" class="btn btn-ghost btn-sm" id="btn-pf-open-replay" title="Ouvrir le lecteur de replay complet">
+                      ▶ Map entière
+                    </button>
+                  </div>
+                </div>
+
+                <div class="playfield-stage">
+                  <canvas id="playfield-canvas" width="512" height="384"></canvas>
+                </div>
+
+                <div class="pf-controls-bar" id="pf-heatmap-controls">
+                  <div class="pf-nav-group">
+                    <div class="segmented" id="pf-grid-switch" title="Choisis la finesse du découpage du playfield">
+                      <button type="button" class="seg-btn active" data-pfg="3x3">3×3</button>
+                      <button type="button" class="seg-btn" data-pfg="6x4">6×4</button>
+                      <button type="button" class="seg-btn" data-pfg="9x9">9×9</button>
+                    </div>
+                    <button type="button" class="btn btn-primary btn-sm hidden" id="btn-pf-drill-back">← Retour 3×3</button>
+                  </div>
+                  <span class="section-hint" id="pf-heatmap-hint">Clique sur une case 3×3 pour la diviser en 9 sous-zones</span>
+                </div>
+
+                <div class="pf-controls-bar hidden" id="pf-replay-controls">
+                  <div class="pf-nav-group">
+                    <button class="btn btn-ghost btn-sm" id="btn-miss-prev" title="Miss précédent">◀</button>
+                    <span class="pill pill-subtle tabular" id="pf-miss-counter">Miss 0 / 0</span>
+                    <button class="btn btn-ghost btn-sm" id="btn-miss-next" title="Miss suivant">▶</button>
+                    <button class="btn btn-primary btn-sm" id="btn-miss-animate" title="Rejouer la trajectoire curseur au ralenti">▶ Rejouer</button>
+                    <button type="button" class="btn btn-ghost btn-sm" id="btn-miss-jump-full-replay" title="Ouvrir ce miss exact dans le lecteur de replay complet">Voir en replay</button>
+                    <div class="segmented" id="pf-zoom-switch" title="Assembler et zoomer automatiquement sur les sections du miss">
+                      <button type="button" class="seg-btn active" data-pfz="auto">Zoom zone</button>
+                      <button type="button" class="seg-btn" data-pfz="full">Écran entier</button>
+                    </div>
+                  </div>
+                  <span class="section-hint tabular" id="pf-active-detail">Sélectionne un miss pour voir la trajectoire</span>
+                </div>
+
+                <div class="pf-summary-row" id="pf-spatial-badges"></div>
+              </div>
+
+              <div class="card">
+                <div class="section-head">
+                  <div class="section-head-title">
+                    <span class="section-icon focus">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+                    </span>
+                    <h3>Inspecteur de Miss (cliquables)</h3>
+                  </div>
+                  <span class="pill pill-subtle tabular" id="pf-misses-count">0 miss</span>
+                </div>
+                <div class="miss-replay-list" id="miss-replay-list">
+                  <div class="tone-muted" style="font-size:13px;padding:18px 4px;">Aucun miss sur cette run.</div>
+                </div>
+                <div class="subsection" id="pf-directions-box">
+                  <h4>Directions de jumps les plus ratées</h4>
+                  <div class="dir-chips-row" id="pf-dir-chips"></div>
+                </div>
+              </div>
+            </section>
+
+            <!-- POSER UNE QUESTION AU COACH SUR CETTE RUN -->
+            <section class="card ask-coach-card" id="run-ask-card">
+              <div class="section-head">
+                <div class="section-head-title">
+                  <span class="section-icon violet">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                  </span>
+                  <h3>Poser une question au Coach sur cette run</h3>
+                </div>
+                <span class="pill pill-subtle" id="run-ask-badge">~500 tokens / question</span>
+              </div>
+              <div class="ask-quick-row" id="run-ask-chips">
+                <button type="button" class="quick-q-chip" data-q="Pourquoi est-ce que je perds de l'accuracy sur cette map et quel passage bosser en priorité ?">Quel passage bosser ?</button>
+                <button type="button" class="quick-q-chip" data-q="Quels réglages osu!lazer (vitesse HT/DT ou mod DA) me conseilles-tu pour travailler cette map ?">Réglage osu!lazer (HT/DT/DA) ?</button>
+                <button type="button" class="quick-q-chip" data-q="Qu'est-ce qui m'empêche concrètement de passer le FC sur cette map ?">Comment passer le FC ?</button>
+              </div>
+              <div class="ask-thread hidden" id="run-ask-thread"></div>
+              <form class="ask-form" id="run-ask-form">
+                <input type="text" id="run-ask-input" class="text-input" placeholder="Ex: Pourquoi je rate à 1:30 ? Comment améliorer mes sorties de burst ici ?" autocomplete="off" />
+                <button type="submit" class="btn btn-primary btn-sm" id="btn-run-ask-send">Demander</button>
+              </form>
+            </section>
+          </div>
+        </div>
+
+        <!-- ==================== ONGLET 2 : RÉCAP DE SESSION ==================== -->
+        <div id="tab-session" class="tab-panel hidden">
+          <section class="session-toolbar card">
+            <div class="st-left">
+              <label for="session-select">Session :</label>
+              <select id="session-select" class="select-input"></select>
+              <label class="check-inline">
+                <input type="checkbox" id="chk-include-sim" />
+                <span>Inclure les simulations</span>
+              </label>
+            </div>
+            <div class="st-right">
+              <button class="btn btn-ai hidden" id="btn-ai-session">✦ Synthèse IA de la session</button>
+              <button class="btn btn-ghost btn-sm" id="btn-refresh-session">Actualiser</button>
+            </div>
+          </section>
+
+          <section class="empty-state hidden" id="session-empty">
+            <div class="empty-ring">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            </div>
+            <h2>Aucune session enregistrée</h2>
+            <p>Joue une ou plusieurs maps sur osu!lazer (ou coche « Inclure les simulations ») pour générer ton récapitulatif global de session.</p>
+          </section>
+
+          <div id="session-content" class="hidden" style="display:flex;flex-direction:column;gap:18px;">
+            <section class="hero-card session-hero">
+              <div class="hero-info">
+                <div class="tag-row">
+                  <span class="pill pill-accent" id="sess-count-pill">0 maps</span>
+                  <span class="pill tabular" id="sess-duration-pill">0 min</span>
+                  <span class="pill tabular" id="sess-range-pill">0★ · 0 BPM</span>
+                  <span class="pill" id="sess-trend-pill">Tendance</span>
+                </div>
+                <h2 id="sess-title">Récapitulatif de session</h2>
+                <div class="coach-verdict">
+                  <p id="sess-verdict">—</p>
+                </div>
+              </div>
+              <div class="hero-metrics">
+                <div class="hero-kpi-grid tabular">
+                  <div class="stat-tile"><span>Acc moyenne</span><strong id="sess-avg-acc">0.0%</strong></div>
+                  <div class="stat-tile"><span>UR moyen</span><strong id="sess-avg-ur">0.0</strong></div>
+                  <div class="stat-tile"><span>Offset moyen</span><strong id="sess-avg-off">0 ms</strong></div>
+                  <div class="stat-tile"><span>Miss / SB</span><strong id="sess-miss-sb">0 / 0</strong></div>
+                </div>
+              </div>
+            </section>
+
+            <!-- OBJECTIFS DE SESSION SUIVIS EN DIRECT -->
+            <section class="card" id="session-goals-card">
+              <div class="section-head">
+                <div class="section-head-title">
+                  <span class="section-icon pos">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                  </span>
+                  <h3>Objectifs de session (suivis en direct)</h3>
+                </div>
+                <div class="chart-toolbar">
+                  <span class="pill pill-emerald tabular" id="goals-summary-pill">0 / 0 validés</span>
+                  <button class="btn btn-ghost btn-sm" id="btn-goals-regen" title="Générer 3 nouveaux objectifs adaptés à ton niveau actuel">Régénérer</button>
+                  <button class="btn btn-primary btn-sm" id="btn-goals-toggle-form">+ Objectif</button>
+                </div>
+              </div>
+
+              <form class="goal-add-form hidden" id="goal-add-form">
+                <select id="goal-type-select" class="select-input">
+                  <option value="ur_under">Passer sous X UR</option>
+                  <option value="acc_over">Dépasser X% d'Accuracy</option>
+                  <option value="max_misses">Finir avec ≤ X miss</option>
+                  <option value="no_sliderbreak">Finir sans sliderbreak (0 SB)</option>
+                  <option value="runs_count">Compléter N maps</option>
+                </select>
+                <input type="number" step="0.5" id="goal-threshold-input" class="text-input" value="150" placeholder="Seuil" style="width:105px" />
+                <label class="check-inline" style="gap:6px;">
+                  <span>Maps :</span>
+                  <input type="number" min="1" max="15" id="goal-count-input" class="text-input" value="2" style="width:72px" />
+                </label>
+                <button type="submit" class="btn btn-primary btn-sm">Ajouter</button>
+              </form>
+
+              <div class="goals-grid" id="session-goals-grid"></div>
+            </section>
+
+            <!-- Highlights cliquables -->
+            <div class="grid-3" id="sess-highlights"></div>
+
+            <!-- Points forts vs Points faibles -->
+            <div class="grid-2">
+              <section class="card card-positive">
+                <div class="section-head">
+                  <div class="section-head-title">
+                    <span class="section-icon pos">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                    </span>
+                    <h3>Ce qui était bon sur la session</h3>
+                  </div>
+                  <span class="pill pill-emerald">Points forts</span>
+                </div>
+                <div class="insight-list" id="sess-strengths"></div>
+              </section>
+
+              <section class="card card-warn">
+                <div class="section-head">
+                  <div class="section-head-title">
+                    <span class="section-icon warn">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                    </span>
+                    <h3>Ce qui a coûté le plus cher</h3>
+                  </div>
+                  <span class="pill pill-amber">Points faibles</span>
+                </div>
+                <div class="insight-list" id="sess-weaknesses"></div>
+              </section>
+            </div>
+
+            <!-- Plan prochaine session -->
+            <section class="card card-focus">
+              <div class="section-head">
+                <div class="section-head-title">
+                  <span class="section-icon focus">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                  </span>
+                  <h3>Objectifs pour ta prochaine session</h3>
+                </div>
+                <span class="section-hint" id="sess-trend-detail">Basé sur l'ensemble des maps de cette séance</span>
+              </div>
+              <div class="action-grid" id="sess-next-plan"></div>
+            </section>
+
+            <!-- Évolution intra-session interactive + Patterns cumulés -->
+            <div class="grid-2">
+              <section class="card">
+                <div class="section-head">
+                  <div class="section-head-title">
+                    <h3>Évolution au fil de la session</h3>
+                  </div>
+                  <div class="legend-row">
+                    <span><i class="lg-dot" style="background:var(--osu-300)"></i>Accuracy (%)</span>
+                    <span><i class="lg-dot" style="background:var(--accent)"></i>UR</span>
+                  </div>
+                </div>
+                <div class="canvas-wrap">
+                  <canvas id="session-chart-canvas" height="236"></canvas>
+                  <div class="chart-tooltip hidden" id="session-tooltip"></div>
+                </div>
+                <p class="section-hint" style="margin-top:8px;">Survole un point pour inspecter la map · clique pour ouvrir son analyse.</p>
+              </section>
+
+              <section class="card">
+                <div class="section-head">
+                  <div class="section-head-title">
+                    <h3>Bilan cumulé par pattern</h3>
+                  </div>
+                  <div class="legend-row">
+                    <span><i class="lg-dot" style="background:var(--osu-300)"></i>300</span>
+                    <span><i class="lg-dot" style="background:var(--osu-100)"></i>100</span>
+                    <span><i class="lg-dot" style="background:var(--osu-50)"></i>50</span>
+                    <span><i class="lg-dot" style="background:var(--osu-miss)"></i>Miss</span>
+                  </div>
+                </div>
+                <div class="pattern-list" id="sess-patterns"></div>
+              </section>
+            </div>
+
+            <!-- POSER UNE QUESTION AU COACH SUR LA SESSION -->
+            <section class="card ask-coach-card" id="session-ask-card">
+              <div class="section-head">
+                <div class="section-head-title">
+                  <span class="section-icon violet">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                  </span>
+                  <h3>Poser une question au Coach sur cette session</h3>
+                </div>
+                <span class="pill pill-subtle">~500 tokens / question</span>
+              </div>
+              <div class="ask-quick-row" id="session-ask-chips">
+                <button type="button" class="quick-q-chip" data-q="Quel a été mon plus gros frein sur cette session et par quoi commencer demain ?">Par quoi commencer demain ?</button>
+                <button type="button" class="quick-q-chip" data-q="Est-ce que j'ai joué trop dur ou trop facile sur cette séance ?">Niveau de difficulté adapté ?</button>
+                <button type="button" class="quick-q-chip" data-q="Donne-moi un échauffement de 10 minutes adapté à ce que j'ai raté aujourd'hui.">Échauffement 10 min adapté</button>
+              </div>
+              <div class="ask-thread hidden" id="session-ask-thread"></div>
+              <form class="ask-form" id="session-ask-form">
+                <input type="text" id="session-ask-input" class="text-input" placeholder="Ex: Pourquoi ma précision chute en milieu de séance ?" autocomplete="off" />
+                <button type="submit" class="btn btn-primary btn-sm" id="btn-session-ask-send">Demander</button>
+              </form>
+            </section>
+          </div>
+        </div>
+
+        <!-- ==================== ONGLET 3 : PROGRESSION & HISTORIQUE ==================== -->
+        <div id="tab-history" class="tab-panel hidden">
+          <section class="card">
+            <div class="section-head">
+              <div class="section-head-title">
+                <span class="section-icon cyan">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+                </span>
+                <h3>Progression par compétence</h3>
+              </div>
+              <div class="chart-toolbar">
+                <div class="legend-row" id="prog-toggles">
+                  <button class="legend-toggle" data-key="aim_score"><i class="lg-dot" style="background:var(--accent)"></i>Aim</button>
+                  <button class="legend-toggle" data-key="tapping_score"><i class="lg-dot" style="background:var(--osu-300)"></i>Tapping</button>
+                  <button class="legend-toggle" data-key="reading_score"><i class="lg-dot" style="background:var(--violet)"></i>Reading</button>
+                  <button class="legend-toggle" data-key="stamina_score"><i class="lg-dot" style="background:var(--osu-100)"></i>Stamina</button>
+                </div>
+                <span class="section-hint tabular" id="prog-count">0 run(s)</span>
+              </div>
+            </div>
+
+            <div class="skill-kpi-row" id="skill-cards">
+              <div class="skill-card" data-skill="aim"><span>Aim</span><strong class="tabular" id="sk-aim">—</strong><small id="sk-aim-d"></small></div>
+              <div class="skill-card" data-skill="tapping"><span>Tapping</span><strong class="tabular" id="sk-tapping">—</strong><small id="sk-tapping-d"></small></div>
+              <div class="skill-card" data-skill="reading"><span>Reading</span><strong class="tabular" id="sk-reading">—</strong><small id="sk-reading-d"></small></div>
+              <div class="skill-card" data-skill="stamina"><span>Stamina</span><strong class="tabular" id="sk-stamina">—</strong><small id="sk-stamina-d"></small></div>
+            </div>
+
+            <div class="canvas-wrap">
+              <canvas id="progression-canvas" height="248"></canvas>
+              <div class="chart-tooltip hidden" id="progression-tooltip"></div>
+            </div>
+          </section>
+
+          <!-- ZONES DE CONFORT (BPM/AR/CS/★) + CALIBRAGE UNIVERSAL OFFSET -->
+          <div class="comfort-offset-grid">
+            <section class="card">
+              <div class="section-head">
+                <div class="section-head-title">
+                  <span class="section-icon focus">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>
+                  </span>
+                  <h3>Zones de confort &amp; Plafonds</h3>
+                </div>
+                <div class="chart-toolbar">
+                  <div class="segmented" id="comfort-axis-switch">
+                    <button class="seg-btn active" data-axis="bpm">BPM</button>
+                    <button class="seg-btn" data-axis="ar">AR</button>
+                    <button class="seg-btn" data-axis="cs">CS</button>
+                    <button class="seg-btn" data-axis="stars">Étoiles ★</button>
+                  </div>
+                </div>
+              </div>
+              <div class="comfort-badges-row" id="comfort-badges-row"></div>
+              <div class="canvas-wrap">
+                <canvas id="comfort-canvas" height="215"></canvas>
+                <div class="chart-tooltip hidden" id="comfort-tooltip"></div>
+              </div>
+              <p class="section-hint" id="comfort-insight" style="margin-top:10px;">—</p>
+            </section>
+
+            <section class="card offset-cal-card">
+              <div class="section-head">
+                <div class="section-head-title">
+                  <span class="section-icon cyan">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                  </span>
+                  <h3>Universal Offset osu!lazer <button class="help-chip" data-wiki-term="offset" title="Comprendre l'Offset">?</button></h3>
+                </div>
+                <span class="pill pill-subtle tabular" id="offset-cal-samples">0 runs</span>
+              </div>
+              <div class="offset-cal-hero" id="offset-cal-hero">
+                <span class="offset-cal-label">Réglage recommandé</span>
+                <strong class="offset-cal-val tabular" id="offset-cal-value">0 ms</strong>
+                <span class="pill" id="offset-cal-status">Calibré</span>
+              </div>
+              <div class="offset-cal-stats tabular">
+                <div class="stat-tile"><span>Médiane</span><strong id="offset-cal-med">0 ms</strong></div>
+                <div class="stat-tile"><span>Dispersion</span><strong id="offset-cal-iqr">0 ms</strong></div>
+                <div class="stat-tile"><span>Consistance</span><strong id="offset-cal-cons">0%</strong></div>
+              </div>
+              <p class="offset-cal-text" id="offset-cal-instruction">—</p>
+            </section>
+          </div>
+
+          <!-- CHOKE LIST (« PRESQUE FC ») + EXERCICES CIBLÉS SUR TES MAPS -->
+          <div class="grid-2">
+            <section class="card">
+              <div class="section-head">
+                <div class="section-head-title">
+                  <span class="section-icon warn">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                  </span>
+                  <h3>Choke List · Presque FC</h3>
+                </div>
+                <span class="pill pill-amber tabular" id="choke-count-pill">0 maps</span>
+              </div>
+              <div class="reco-list" id="choke-list"></div>
+            </section>
+
+            <section class="card">
+              <div class="section-head">
+                <div class="section-head-title">
+                  <span class="section-icon violet">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>
+                  </span>
+                  <h3>Maps de ton historique à retravailler</h3>
+                </div>
+                <span class="pill pill-violet">Ciblé sur tes faiblesses</span>
+              </div>
+              <div class="reco-list" id="drills-list"></div>
+            </section>
+          </div>
+
+          <section class="card">
+            <div class="section-head">
+              <div class="section-head-title">
+                <h3>Historique complet des runs</h3>
+              </div>
+              <div class="history-tools">
+                <div class="segmented" id="history-source-filter">
+                  <button class="seg-btn active" data-src="all">Toutes</button>
+                  <button class="seg-btn" data-src="live">Live</button>
+                  <button class="seg-btn" data-src="simulation">Simu</button>
+                </div>
+                <select id="history-sort" class="select-input" aria-label="Trier les runs">
+                  <option value="recent">Plus récentes</option>
+                  <option value="acc">Meilleure Accuracy</option>
+                  <option value="ur">Meilleur UR</option>
+                  <option value="stars">Difficulté (★)</option>
+                </select>
+                <input type="search" id="history-search" class="text-input" placeholder="Rechercher map, artiste, diff..." />
+                <button class="btn btn-ghost btn-sm" id="btn-sim-instant">Démo rapide</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="runs-table">
+                <thead>
+                  <tr>
+                    <th>Map</th>
+                    <th>★ / BPM</th>
+                    <th>Accuracy</th>
+                    <th>UR</th>
+                    <th>Miss</th>
+                    <th>Aim / Tap / Read / Stam</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="runs-tbody">
+                  <tr><td colspan="7" class="tone-muted">Aucune run sauvegardée</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+
+        <!-- ==================== ONGLET 4 : MES MAPS (SUIVI PAR MAP) ==================== -->
+        <div id="tab-maps" class="tab-panel hidden">
+          <section class="empty-state hidden" id="maps-empty">
+            <div class="empty-ring">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+            </div>
+            <h2>Aucune map enregistrée</h2>
+            <p>Joue des maps sur osu!lazer (ou lance une simulation) pour suivre ici l'historique et ton amélioration essai après essai sur chaque beatmap.</p>
+          </section>
+
+          <div class="maps-layout" id="maps-layout">
+            <!-- Colonne gauche : Sélecteur de map -->
+            <aside class="card maps-browser-card">
+              <div class="maps-browser-head">
+                <h3>Maps jouées</h3>
+                <span class="pill pill-subtle tabular" id="maps-filtered-count">0</span>
+              </div>
+
+              <input type="search" id="maps-search" class="text-input" placeholder="Rechercher une map, artiste, diff..." style="width:100%" />
+
+              <div class="maps-browser-controls">
+                <div class="segmented" id="maps-filter-bar">
+                  <button class="seg-btn active" data-mf="all">Toutes</button>
+                  <button class="seg-btn" data-mf="multi">2+ runs</button>
+                  <button class="seg-btn" data-mf="live">Live</button>
+                </div>
+                <select id="maps-sort" class="select-input" aria-label="Trier les maps">
+                  <option value="runs">Nb d'essais</option>
+                  <option value="recent">Récentes</option>
+                  <option value="acc">Meilleure Acc</option>
+                  <option value="stars">Difficulté (★)</option>
+                </select>
+              </div>
+
+              <div class="maps-list" id="maps-list"></div>
+            </aside>
+
+            <!-- Colonne droite : Détail & Progression sur la map choisie -->
+            <div class="maps-detail-col" id="map-detail-col">
+              <section class="hero-card map-detail-hero">
+                <div class="hero-main">
+                  <div class="rank-emblem" id="md-best-rank" data-rank="A">A</div>
+                  <div class="hero-info">
+                    <div class="tag-row">
+                      <span class="pill pill-accent tabular" id="md-count-pill">0 essai</span>
+                      <span class="pill" id="md-trend-pill">Tendance</span>
+                      <button type="button" class="btn btn-primary btn-sm hidden" id="btn-map-compare-ghost" title="Superposer 2 essais de cette map dans le Replay (Mode Ghost)">
+                        ⚔ Comparer en Ghost
+                      </button>
+                    </div>
+                    <h2 id="md-title">Sélectionne une map</h2>
+                    <p class="hero-sub" id="md-subtitle">—</p>
+                    <div class="beatmap-specs" id="md-specs"></div>
+                    <div class="coach-verdict">
+                      <p id="md-verdict">—</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="hero-metrics">
+                  <div class="hero-kpi-grid tabular">
+                    <div class="stat-tile">
+                      <span>Record Accuracy</span>
+                      <strong id="md-best-acc">0.00%</strong>
+                      <small id="md-delta-acc" class="tone-muted">—</small>
+                    </div>
+                    <div class="stat-tile">
+                      <span>Meilleur UR</span>
+                      <strong id="md-best-ur">0.0</strong>
+                      <small id="md-delta-ur" class="tone-muted">—</small>
+                    </div>
+                    <div class="stat-tile">
+                      <span>Combo Max</span>
+                      <strong id="md-best-combo">0x</strong>
+                      <small id="md-delta-combo" class="tone-muted">—</small>
+                    </div>
+                    <div class="stat-tile">
+                      <span>Moins de Miss</span>
+                      <strong id="md-min-miss">0</strong>
+                      <small id="md-delta-miss" class="tone-muted">—</small>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <!-- Graphique d'amélioration sur cette map -->
+              <section class="card">
+                <div class="section-head">
+                  <div class="section-head-title">
+                    <span class="section-icon cyan">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+                    </span>
+                    <h3>Courbe d'amélioration sur la map</h3>
+                  </div>
+                  <div class="chart-toolbar">
+                    <div class="segmented" id="map-chart-mode">
+                      <button class="seg-btn active" data-cm="acc_ur">Acc &amp; UR</button>
+                      <button class="seg-btn" data-cm="miss_combo">Miss &amp; Combo</button>
+                      <button class="seg-btn" data-cm="skills">4 Skills</button>
+                    </div>
+                    <div class="legend-row" id="map-chart-legend"></div>
+                  </div>
+                </div>
+                <div class="canvas-wrap">
+                  <canvas id="map-chart-canvas" height="250"></canvas>
+                  <div class="chart-tooltip hidden" id="map-chart-tooltip"></div>
+                </div>
+                <p class="section-hint" style="margin-top:8px;">Survole un essai pour voir le détail · clique sur un point pour ouvrir son analyse complète.</p>
+              </section>
+
+              <!-- Historique de tous les essais sur cette map -->
+              <section class="card">
+                <div class="section-head">
+                  <div class="section-head-title">
+                    <h3>Historique des essais sur cette map</h3>
+                  </div>
+                  <span class="section-hint" id="md-table-hint">Clique sur un essai pour ouvrir son rapport complet</span>
+                </div>
+                <div class="table-wrap">
+                  <table class="runs-table">
+                    <thead>
+                      <tr>
+                        <th>Essai / Date</th>
+                        <th>Rang &amp; Mods</th>
+                        <th>Accuracy</th>
+                        <th>UR</th>
+                        <th>Offset</th>
+                        <th>Miss / SB</th>
+                        <th>Combo</th>
+                        <th>Aim / Tap / Read / Stam</th>
+                      </tr>
+                    </thead>
+                    <tbody id="map-runs-tbody">
+                      <tr><td colspan="8" class="tone-muted" style="text-align:center;padding:24px;">Sélectionne une map à gauche</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== ONGLET 5 : MONITEUR LIVE (SECOND ÉCRAN) ==================== -->
+        <div id="tab-live" class="tab-panel hidden">
+          <section class="card">
+            <div class="section-head">
+              <div class="section-head-title">
+                <span class="section-icon focus">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12h4l3-9 5 18 3-9h5"/></svg>
+                </span>
+                <div>
+                  <h3 id="cockpit-map-title">En attente d'une partie osu!lazer...</h3>
+                  <span class="section-hint" id="cockpit-status-text">Lance une map sur osu!lazer ou clique sur Simuler pour voir la télémétrie temps réel.</span>
+                </div>
+              </div>
+              <div class="st-right">
+                <span class="pill pill-accent" id="cockpit-drift-pill">STABLE</span>
+                <button class="btn btn-primary btn-sm" id="btn-cockpit-sim">Tester avec une simulation</button>
+              </div>
+            </div>
+
+            <div class="live-cockpit-grid">
+              <div class="cockpit-stat">
+                <span>UR 30 (Glissant)</span>
+                <strong class="tabular" id="cockpit-ur30">0.0</strong>
+                <small class="tabular">Global : <b id="cockpit-ur-global">0.0</b></small>
+              </div>
+              <div class="cockpit-stat">
+                <span>Décalage Moyen</span>
+                <strong class="tabular tone-sync" id="cockpit-offset">0 ms</strong>
+                <small id="cockpit-offset-dir">Synchronisé</small>
+              </div>
+              <div class="cockpit-stat">
+                <span>BPM Instantané</span>
+                <strong class="tabular" id="cockpit-bpm">—</strong>
+                <small id="cockpit-stream-state">En attente de rythme</small>
+              </div>
+              <div class="cockpit-stat">
+                <span>Précision / Combo</span>
+                <strong class="tabular" id="cockpit-acc">100.0%</strong>
+                <small class="tabular" id="cockpit-combo">0x · 0 miss</small>
+              </div>
+            </div>
+          </section>
+
+          <div class="grid-2">
+            <section class="card">
+              <div class="section-head">
+                <h3>Barre Hit Error Temps Réel</h3>
+                <span class="section-hint tabular">Fenêtre ±60 ms</span>
+              </div>
+              <canvas id="cockpit-heb-canvas" class="cockpit-heb-canvas" height="88"></canvas>
+              <div class="heb-labels tabular" style="margin-top:8px;">
+                <span class="tone-early">◀ TROP TÔT (-60 ms)</span>
+                <span class="tone-sync">0 ms (PARFAIT)</span>
+                <span class="tone-late">TROP TARD (+60 ms) ▶</span>
+              </div>
+            </section>
+
+            <section class="card">
+              <div class="section-head">
+                <h3>Moniteur Touches K1 / K2</h3>
+                <span class="section-hint tabular" id="cockpit-keys-counts">0 / 0 frappes</span>
+              </div>
+              <div class="cockpit-keys-stage">
+                <div class="big-keycap" id="cockpit-k1">
+                  <strong>K1</strong>
+                  <span class="tabular" id="cockpit-k1-pct">50%</span>
+                </div>
+                <div class="big-keycap" id="cockpit-k2">
+                  <strong>K2</strong>
+                  <span class="tabular" id="cockpit-k2-pct">50%</span>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+
+        <!-- ==================== ONGLET 6 : WIKI / GLOSSAIRE OSU! ==================== -->
+        <div id="tab-wiki" class="tab-panel hidden">
+          <section class="hero-card wiki-hero">
+            <div class="hero-info">
+              <div class="tag-row">
+                <span class="pill pill-accent">Guide OsuCoach</span>
+                <span class="pill pill-cyan tabular" id="wiki-total-pill">0 termes expliqués</span>
+              </div>
+              <h2>Wiki &amp; Glossaire technique osu!</h2>
+              <p class="hero-sub">
+                Toutes les notions affichées dans tes analyses (UR, Over-aim, Under-aim, Offset, Notelock, Edge-hits, AR/OD/CS…) expliquées simplement avec des repères concrets.
+              </p>
+            </div>
+            <div class="wiki-search-box">
+              <input type="search" id="wiki-search" class="text-input" placeholder="Rechercher un terme (ex: UR, over-aim, notelock, AR)..." style="width:100%" />
+              <div class="segmented" id="wiki-cat-filter" style="flex-wrap:wrap;">
+                <button class="seg-btn active" data-wcat="all">Tout</button>
+                <button class="seg-btn" data-wcat="timing">Rythme &amp; Timing</button>
+                <button class="seg-btn" data-wcat="aim">Aim &amp; Curseur</button>
+                <button class="seg-btn" data-wcat="patterns">Patterns</button>
+                <button class="seg-btn" data-wcat="tapping">Tapping</button>
+                <button class="seg-btn" data-wcat="scores">Scores &amp; Mods</button>
+              </div>
+            </div>
+          </section>
+
+          <div class="wiki-grid" id="wiki-grid"></div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- ==================== MODALE PARAMÈTRES COACH IA ==================== -->
+  <div class="modal-backdrop hidden" id="ai-modal">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="ai-modal-title">
+      <div class="modal-head">
+        <div>
+          <h3 id="ai-modal-title">Moteur de Coaching &amp; IA (Optionnel)</h3>
+          <p class="modal-sub">Par défaut, 100 % des analyses tournent en local sans rien envoyer sur Internet.</p>
+        </div>
+        <button class="del-btn" id="btn-close-ai" aria-label="Fermer">×</button>
+      </div>
+
+      <form id="ai-form" class="ai-form">
+        <div class="profile-modal-box">
+          <div class="profile-modal-title">Mon Profil Joueur (utilisé par le Coach Local &amp; IA)</div>
+          <div class="profile-fields-grid">
+            <div class="field">
+              <label for="prof-tapping">Style de tapping</label>
+              <select id="prof-tapping" class="select-input">
+                <option value="auto">Détection auto</option>
+                <option value="singletap_k1">Single-tap (K1 dominant)</option>
+                <option value="singletap_k2">Single-tap (K2 dominant)</option>
+                <option value="hybrid">Hybride (single + bursts)</option>
+                <option value="alternate">Full Alternate</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="prof-device">Périphérique</label>
+              <select id="prof-device" class="select-input">
+                <option value="tablet">Tablette</option>
+                <option value="mouse">Souris</option>
+                <option value="touch">Tactile</option>
+              </select>
+            </div>
+            <div class="field" style="grid-column:1/-1;">
+              <label for="prof-goal">Objectif principal</label>
+              <select id="prof-goal" class="select-input">
+                <option value="balanced">Progression équilibrée</option>
+                <option value="fc">Réussir plus de FC / régularité</option>
+                <option value="accuracy">Améliorer l'Accuracy &amp; l'UR</option>
+                <option value="speed">Monter en vitesse / BPM</option>
+                <option value="stamina">Tenir la stamina en fin de map</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="ai-provider">Source des conseils</label>
+          <select id="ai-provider" class="select-input">
+            <option value="local">Local uniquement (règles dynamiques, gratuit, 0 ms)</option>
+            <option value="ollama">Ollama — IA 100% locale sur ton PC (gratuit)</option>
+            <option value="gemini">Google Gemini API (cloud, nécessite clé API)</option>
+            <option value="openai">OpenAI / Groq / LM Studio (compatible OpenAI)</option>
+          </select>
+        </div>
+
+        <div id="ai-extra-fields" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+          <div class="field">
+            <label for="ai-model">Modèle</label>
+            <input type="text" id="ai-model" class="text-input" placeholder="ex: llama3.2 ou gemini-2.5-flash" />
+          </div>
+          <div class="field" id="field-base-url">
+            <label for="ai-base-url">URL du serveur</label>
+            <input type="text" id="ai-base-url" class="text-input" placeholder="http://127.0.0.1:11434" />
+          </div>
+          <div class="field" id="field-api-key">
+            <label for="ai-api-key">Clé API <small id="ai-key-status" class="tone-muted"></small></label>
+            <input type="password" id="ai-api-key" class="text-input" placeholder="Laisse vide pour conserver la clé enregistrée" />
+          </div>
+          <label class="check-inline">
+            <input type="checkbox" id="ai-auto-runs" />
+            <span>Générer automatiquement le coaching IA à la fin de chaque map</span>
+          </label>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" id="btn-cancel-ai">Annuler</button>
+          <button type="submit" class="btn btn-primary">Enregistrer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODALE TIMELINE GRAND FORMAT ==================== -->
+  <div class="modal-backdrop hidden" id="timeline-modal">
+    <div class="modal-card modal-xl" role="dialog" aria-modal="true" aria-labelledby="tl-modal-title">
+      <div class="tl-modal-head">
+        <div>
+          <h3 id="tl-modal-title">Chronologie des Hit Errors — Vue Détaillée</h3>
+          <p class="modal-sub" id="tl-modal-sub">Molette pour zoomer · Cliquer-glisser pour se déplacer · Échap pour fermer</p>
+        </div>
+        <div class="tl-modal-head-right">
+          <span class="pill pill-cyan tabular" id="tl-zoom-range">0:00 – 0:00 (1.0×)</span>
+          <button class="del-btn" id="btn-close-timeline" aria-label="Fermer">×</button>
+        </div>
+      </div>
+
+      <div class="tl-modal-toolbar">
+        <div class="tl-tool-group">
+          <div class="segmented" id="tl-modal-jfilter">
+            <button class="seg-btn active" data-j="all">Tout</button>
+            <button class="seg-btn" data-j="errors">Erreurs</button>
+            <button class="seg-btn" data-j="miss">Miss</button>
+          </div>
+          <div class="segmented" id="tl-modal-pfilter">
+            <button class="seg-btn active" data-p="all">Tous patterns</button>
+            <button class="seg-btn" data-p="jump">Jumps</button>
+            <button class="seg-btn" data-p="burst_stream">Bursts</button>
+            <button class="seg-btn" data-p="slider">Sliders</button>
+            <button class="seg-btn" data-p="reading">Reading</button>
+          </div>
+          <label class="check-inline">
+            <input type="checkbox" id="tl-modal-trend" checked />
+            <span>Courbe moyenne</span>
+          </label>
+        </div>
+
+        <div class="tl-tool-group">
+          <button class="btn btn-ghost btn-sm" id="btn-tl-zoom-out" title="Dézoomer">−</button>
+          <button class="btn btn-ghost btn-sm" id="btn-tl-zoom-in" title="Zoomer">+</button>
+          <button class="btn btn-ghost btn-sm" id="btn-tl-zoom-reset" title="Réinitialiser la vue">100%</button>
+        </div>
+      </div>
+
+      <div class="tl-modal-canvas-wrap canvas-wrap">
+        <canvas id="timeline-modal-canvas"></canvas>
+        <div class="chart-tooltip hidden" id="timeline-modal-tooltip"></div>
+      </div>
+
+      <div class="tl-modal-footer tabular">
+        <div class="tl-slice-stat"><span>Zone visible</span><strong id="tl-stat-notes">0 notes</strong></div>
+        <div class="tl-slice-stat"><span>UR zone</span><strong id="tl-stat-ur">0.0</strong></div>
+        <div class="tl-slice-stat"><span>Offset moy.</span><strong id="tl-stat-off">0.0 ms</strong></div>
+        <div class="tl-slice-stat"><span>300 / 100 / 50 / Miss</span><strong id="tl-stat-hits">0 / 0 / 0 / 0</strong></div>
+        <div class="legend-row" style="margin-left:auto;">
+          <span><i class="lg-dot" style="background:var(--osu-300)"></i>300</span>
+          <span><i class="lg-dot" style="background:var(--osu-100)"></i>100</span>
+          <span><i class="lg-dot" style="background:var(--osu-50)"></i>50</span>
+          <span><i class="lg-dot" style="background:var(--osu-miss)"></i>Miss</span>
+          <span><i class="lg-line"></i>Moyenne</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODALE LECTEUR DE REPLAY COMPLET ==================== -->
+  <div class="modal-backdrop hidden" id="replay-modal">
+    <div class="modal-card modal-xl replay-modal-card" role="dialog" aria-modal="true" aria-labelledby="rp-modal-title">
+      <div class="tl-modal-head">
+        <div>
+          <h3 id="rp-modal-title">Replay Complet</h3>
+          <p class="modal-sub" id="rp-modal-sub">Espace : Play/Pause · Molette / glisser sur la timeline : scroller · N / P : Miss suivant/précédent</p>
+        </div>
+        <div class="tl-modal-head-right">
+          <span class="pill pill-cyan tabular" id="rp-time-display">0:00.0 / 0:00</span>
+          <button class="del-btn" id="btn-close-replay" aria-label="Fermer le replay">×</button>
+        </div>
+      </div>
+
+      <div class="replay-stage-wrap">
+        <canvas id="replay-stage-canvas"></canvas>
+      </div>
+
+      <!-- Barre de timeline scrollable avec marqueurs visuels de tous les Miss / 50 / 100 -->
+      <div class="replay-timeline-box">
+        <div class="replay-timeline-wrap">
+          <canvas id="replay-timeline-canvas" height="58"></canvas>
+          <div class="chart-tooltip hidden" id="replay-timeline-tooltip"></div>
+        </div>
+        <div class="replay-timeline-legend">
+          <span><i class="lg-dot" style="background:var(--osu-miss)"></i>Miss / Sliderbreak</span>
+          <span><i class="lg-dot" style="background:var(--osu-50)"></i>50</span>
+          <span><i class="lg-dot" style="background:var(--osu-100)"></i>100</span>
+          <span><i class="lg-dot" style="background:var(--violet)"></i>Diffspikes</span>
+          <span id="rp-legend-ghost" class="hidden"><i class="lg-dot" style="background:var(--osu-300)"></i>Ghost</span>
+          <span class="tone-muted" style="margin-left:auto;">Clique / glisse ou molette (Shift + molette = pas fin)</span>
+        </div>
+      </div>
+
+      <!-- Contrôles de lecture -->
+      <div class="replay-controls-bar">
+        <div class="tl-tool-group">
+          <button type="button" class="btn btn-primary btn-sm" id="btn-rp-play">▶ Play</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-rp-prev-miss" title="Miss précédent (P)">⏮ Miss préc.</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-rp-next-miss" title="Miss suivant (N)">Miss suiv. ⏭</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-rp-step-back" title="Reculer de 50 ms">−50ms</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-rp-step-fwd" title="Avancer de 50 ms">+50ms</button>
+          <select id="rp-ghost-select" class="select-input rp-ghost-select" title="Superposer un autre essai de cette map (Mode Ghost)">
+            <option value="">Ghost : Aucun</option>
+          </select>
+        </div>
+
+        <div class="tl-tool-group">
+          <div class="segmented" id="rp-speed-switch">
+            <button type="button" class="seg-btn" data-spd="0.25">0.25×</button>
+            <button type="button" class="seg-btn" data-spd="0.5">0.5×</button>
+            <button type="button" class="seg-btn" data-spd="0.75">0.75×</button>
+            <button type="button" class="seg-btn active" data-spd="1">1×</button>
+            <button type="button" class="seg-btn" data-spd="1.5">1.5×</button>
+          </div>
+          <label class="check-inline" id="rp-music-wrap" title="Lire la musique réelle de la map synchronisée au replay">
+            <input type="checkbox" id="rp-toggle-music" checked />
+            <span id="rp-music-label">Musique</span>
+          </label>
+          <input type="range" id="rp-music-vol" class="rp-vol-slider" min="0" max="100" value="45" title="Volume de la musique" />
+          <label class="check-inline">
+            <input type="checkbox" id="rp-toggle-hud" checked />
+            <span>Coach HUD</span>
+          </label>
+          <label class="check-inline">
+            <input type="checkbox" id="rp-toggle-sound" />
+            <span>Hitsounds</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Accès rapide en 1 clic à chaque Miss / Sliderbreak -->
+      <div class="replay-miss-chips" id="replay-miss-chips"></div>
+    </div>
+  </div>
+
+  <div class="toast hidden" id="toast"></div>
+
+  <script src="/static/js/ws_client.js?v=20"></script>
+  <script src="/static/js/wiki_data.js?v=20"></script>
+  <script src="/static/js/replay_player.js?v=20"></script>
+  <script src="/static/js/dashboard.js?v=20"></script>
+</body>
+</html>

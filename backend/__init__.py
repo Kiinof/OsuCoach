@@ -1,0 +1,1 @@
+"""OsuCoach backend package."""

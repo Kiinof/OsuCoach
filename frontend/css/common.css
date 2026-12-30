@@ -1,0 +1,136 @@
+@import url("https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,600;0,700;0,800;0,900;1,800&family=JetBrains+Mono:wght@500;600;700&family=Nunito:wght@500;600;700;800;900&display=swap");
+
+:root {
+  /* ========================================================================
+     VRAIE PALETTE OSU!WEB / OSU!LAZER (Violet-Prune riche, Rose osu!, Cyan)
+     ======================================================================== */
+  --bg: #171224;
+  --bg-subtle: #1e1730;
+  --sidebar-bg: #211936;
+  --surface: #281f40;
+  --surface-head: #31264e;
+  --surface-elevated: #362a56;
+  --surface-inset: #1b152c;
+  --surface-hover: #3f3164;
+
+  /* Bordures nettes teintées lavande */
+  --border: rgba(210, 185, 255, 0.12);
+  --border-subtle: rgba(210, 185, 255, 0.07);
+  --border-strong: rgba(235, 210, 255, 0.24);
+  --border-highlight: rgba(255, 255, 255, 0.1);
+
+  /* Encres */
+  --text: #ffffff;
+  --text-secondary: #e6dcf5;
+  --text-muted: #b0a0cc;
+  --text-dim: #7f6f9e;
+
+  /* Rose iconique osu! */
+  --accent: #ff66aa;
+  --accent-deep: #c93678;
+  --accent-bright: #ff88be;
+  --accent-soft: rgba(255, 102, 170, 0.2);
+  --accent-border: rgba(255, 102, 170, 0.55);
+  --accent-glow: rgba(255, 102, 170, 0.38);
+
+  /* Couleurs officielles de jugement osu! : 300=Cyan, 100=Vert, 50=Orange, Miss=Rouge */
+  --osu-300: #66ccff;
+  --osu-100: #88dd55;
+  --osu-50: #ffaa33;
+  --osu-miss: #ff5566;
+  --osu-gold: #ffcc22;
+
+  --cyan: #66ccff;
+  --cyan-soft: rgba(102, 204, 255, 0.18);
+  --cyan-border: rgba(102, 204, 255, 0.45);
+
+  --emerald: #66dd77;
+  --emerald-bright: #88ee88;
+  --emerald-soft: rgba(136, 221, 85, 0.18);
+  --emerald-border: rgba(136, 221, 85, 0.45);
+
+  --amber: #ffaa33;
+  --amber-bright: #ffcc44;
+  --amber-soft: rgba(255, 170, 51, 0.2);
+  --amber-border: rgba(255, 170, 51, 0.48);
+
+  --orange: #ff9933;
+
+  --rose: #ff5566;
+  --rose-bright: #ff7788;
+  --rose-soft: rgba(255, 85, 102, 0.2);
+  --rose-border: rgba(255, 85, 102, 0.48);
+
+  --violet: #b685ff;
+  --violet-bright: #d0adff;
+  --violet-soft: rgba(182, 133, 255, 0.2);
+  --violet-border: rgba(182, 133, 255, 0.48);
+
+  /* Géométrie & animations ressort osu!lazer */
+  --radius-xs: 8px;
+  --radius-sm: 11px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --radius-xl: 20px;
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  /* Polices osu! : Exo 2 (titres dynamiques jeu de rythme) + Nunito (Torus-like) */
+  --font-display: "Exo 2", "Nunito", system-ui, sans-serif;
+  --font-sans: "Nunito", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+
+  /* Motifs TRIANGLES OSU! réellement visibles (fond + bannières roses) */
+  --osu-triangles-bg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='156' viewBox='0 0 180 156'%3E%3Cpolygon points='38,14 74,76 2,76' fill='rgba(255,102,170,0.065)'/%3E%3Cpolygon points='132,38 174,110 90,110' fill='rgba(155,93,229,0.085)'/%3E%3Cpolygon points='78,86 106,134 50,134' fill='rgba(102,204,255,0.055)'/%3E%3Cpolygon points='154,6 174,40 134,40' fill='rgba(255,255,255,0.045)'/%3E%3Cpolygon points='18,108 38,142 -2,142' fill='rgba(255,102,170,0.05)'/%3E%3C/svg%3E");
+
+  --osu-triangles-bright: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='120' viewBox='0 0 140 120'%3E%3Cpolygon points='30,10 62,64 -2,64' fill='rgba(255,255,255,0.14)'/%3E%3Cpolygon points='104,32 138,90 70,90' fill='rgba(255,255,255,0.1)'/%3E%3Cpolygon points='64,70 86,108 42,108' fill='rgba(255,255,255,0.12)'/%3E%3Cpolygon points='120,4 136,30 104,30' fill='rgba(255,255,255,0.16)'/%3E%3C/svg%3E");
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  font-family: var(--font-sans);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+.tabular { font-variant-numeric: tabular-nums; }
+.display-font { font-family: var(--font-display); }
+
+.tone-early { color: var(--osu-300); }
+.tone-late { color: var(--osu-50); }
+.tone-sync { color: var(--osu-100); }
+.tone-alert { color: var(--osu-miss); }
+.tone-muted { color: var(--text-muted); }
+.tone-accent { color: var(--accent-bright); }
+.tone-violet { color: var(--violet-bright); }
+
+.hidden { display: none !important; }
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Scrollbar rose osu! */
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: rgba(23, 18, 36, 0.5); }
+::-webkit-scrollbar-thumb { background: rgba(255, 102, 170, 0.35); border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(255, 102, 170, 0.65); }
+
+@keyframes pulse-soft {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.55; transform: scale(1.22); }
+}
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(7px); }
+  to { opacity: 1; transform: translateY(0); }
+}

@@ -1,0 +1,100 @@
+/* ==========================================================================
+   OsuCoach — Overlay HUD osu!lazer (Violet-Prune + Rose osu! + Triangles)
+   Compatible transparent OBS Browser Source, ?bg=black, ?layout=vertical
+   ========================================================================== */
+
+html, body {
+  background: transparent;
+  overflow: hidden;
+  user-select: none;
+}
+
+body.bg-black {
+  background: #171224;
+}
+
+.overlay-bar {
+  display: inline-flex;
+  align-items: stretch;
+  gap: 8px;
+  padding: 10px;
+}
+
+body.layout-vertical .overlay-bar {
+  flex-direction: column;
+  width: 248px;
+}
+
+.metric-card {
+  position: relative;
+  min-width: 150px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background:
+    var(--osu-triangles-bg),
+    rgba(36, 26, 60, 0.92);
+  background-size: 130px 112px, 100% 100%;
+  border: 1.5px solid rgba(220, 195, 255, 0.22);
+  box-shadow: 0 6px 22px rgba(10, 5, 22, 0.5);
+  backdrop-filter: blur(10px);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  transition: border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
+}
+
+.card-wide { min-width: 204px; }
+
+.metric-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.metric-label { font-family: var(--font-display); font-size: 10.5px; font-weight: 800; letter-spacing: 0.08em; color: #d6c2f2; text-transform: uppercase; }
+.metric-tag { font-family: var(--font-display); font-size: 11px; font-weight: 800; color: #e2d4f7; }
+.metric-tag b { color: #ffffff; font-weight: 900; }
+
+.metric-value { font-family: var(--font-display); font-size: 26px; font-weight: 900; line-height: 1.05; letter-spacing: -0.02em; color: #ffffff; }
+.metric-value-sm { font-family: var(--font-display); font-size: 13.5px; font-weight: 900; }
+.metric-sub { font-size: 10.5px; font-weight: 700; color: #c4b2e0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.offset-track {
+  position: relative;
+  height: 14px;
+  border-radius: 999px;
+  background: rgba(18, 12, 32, 0.88);
+  border: 1.5px solid rgba(255, 255, 255, 0.18);
+  overflow: hidden;
+}
+
+.offset-track canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.offset-center { position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; transform: translateX(-50%); background: rgba(255, 255, 255, 0.9); z-index: 2; }
+.offset-needle { position: absolute; top: 1px; bottom: 1px; left: 50%; width: 6px; border-radius: 999px; transform: translateX(-50%); background: var(--osu-100); transition: left 95ms ease, background-color 120ms ease; z-index: 3; }
+
+.keys-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.key-cap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 5px 8px;
+  border-radius: 9px;
+  background: rgba(20, 14, 34, 0.82);
+  border: 1.5px solid rgba(255, 255, 255, 0.24);
+  font-family: var(--font-display);
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #cbb8e8;
+  transition: transform 55ms ease, background-color 60ms ease, border-color 60ms ease;
+}
+.key-cap b { color: #ffffff; font-weight: 900; }
+.key-cap.pressed { transform: scale(0.94); background: var(--accent); border-color: #ffffff; color: #ffe6f1; box-shadow: 0 0 14px rgba(255, 102, 170, 0.65); }
+.key-cap.pressed b { color: #ffffff; }
+.bpm-hot { color: var(--accent-bright) !important; font-weight: 900; }
+
+.drift-card { border-color: rgba(136, 221, 85, 0.35); }
+.drift-card[data-severity="watch"] { border-color: rgba(255, 170, 51, 0.65); background: rgba(66, 42, 18, 0.94); }
+.drift-card[data-severity="alert"] { border-color: rgba(255, 85, 102, 0.8); background: rgba(74, 20, 36, 0.95); box-shadow: 0 0 20px rgba(255, 85, 102, 0.4); }
+.drift-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--osu-100); }
+.drift-card[data-severity="watch"] .drift-dot { background: var(--osu-50); }
+.drift-card[data-severity="alert"] .drift-dot { background: var(--osu-miss); animation: pulse-soft 0.9s infinite; }
+.drift-text { font-family: var(--font-display); font-size: 15px; font-weight: 900; line-height: 1.1; color: var(--osu-100); }
+.drift-card[data-severity="watch"] .drift-text { color: var(--osu-50); }
+.drift-card[data-severity="alert"] .drift-text { color: var(--osu-miss); }

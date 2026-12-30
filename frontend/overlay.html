@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OsuCoach — Overlay Temps Réel</title>
+  <link rel="stylesheet" href="/static/css/common.css?v=13" />
+  <link rel="stylesheet" href="/static/css/overlay.css?v=13" />
+</head>
+<body>
+  <main id="overlay-root" class="overlay-bar" aria-label="Métriques périphériques OsuCoach">
+    <!-- 1. UR glissant (30 notes) + UR global -->
+    <section class="metric-card" id="card-ur">
+      <div class="metric-head">
+        <span class="metric-label">UR 30</span>
+        <span class="metric-tag tabular">GLB <b id="val-global-ur">0.0</b></span>
+      </div>
+      <div class="metric-value tabular" id="val-rolling-ur">0.0</div>
+    </section>
+
+    <!-- 2. Décalage moyen (ms) + Mini Hit Error Bar -->
+    <section class="metric-card card-wide" id="card-offset">
+      <div class="metric-head">
+        <span class="metric-label">DÉCALAGE</span>
+        <span class="metric-value-sm tabular tone-sync" id="val-offset">0 ms SYNC</span>
+      </div>
+      <div class="offset-track" aria-hidden="true">
+        <canvas id="overlay-heb-canvas" height="14"></canvas>
+        <div class="offset-center"></div>
+        <div class="offset-needle" id="offset-needle"></div>
+      </div>
+    </section>
+
+    <!-- 3. Touches K1 / K2 + BPM instantané -->
+    <section class="metric-card" id="card-keys">
+      <div class="metric-head">
+        <span class="metric-label">RYTHME</span>
+        <span class="metric-tag tabular" id="val-bpm">— BPM</span>
+      </div>
+      <div class="keys-row tabular">
+        <span class="key-cap" id="pill-k1">K1 <b id="val-k1">50%</b></span>
+        <span class="key-cap" id="pill-k2">K2 <b id="val-k2">50%</b></span>
+      </div>
+    </section>
+
+    <!-- 4. Alerte de dérive (Stamina) -->
+    <section class="metric-card drift-card" id="card-drift" data-severity="none">
+      <div class="metric-head">
+        <span class="metric-label">DÉRIVE</span>
+        <span class="drift-dot" id="drift-dot"></span>
+      </div>
+      <div class="drift-text tabular" id="val-drift">STABLE</div>
+      <div class="metric-sub tabular" id="val-status">En attente</div>
+    </section>
+  </main>
+
+  <script src="/static/js/ws_client.js?v=10"></script>
+  <script src="/static/js/overlay.js?v=10"></script>
+</body>
+</html>
