@@ -54,6 +54,7 @@ _TPM_RIGHTBUTTON = 0x0002
 
 _CMD_OPEN_DASH = 1001
 _CMD_OPEN_OVERLAY = 1002
+_CMD_OPEN_DATA = 1006
 _CMD_OPEN_LOGS = 1003
 _CMD_RESTART = 1004
 _CMD_QUIT = 1005
@@ -448,6 +449,7 @@ class _TrayController:
             menu = user32.CreatePopupMenu()
             user32.AppendMenuW(menu, _MF_STRING, _CMD_OPEN_DASH, "Ouvrir le Dashboard OsuCoach")
             user32.AppendMenuW(menu, _MF_STRING, _CMD_OPEN_OVERLAY, "Ouvrir l'Overlay OBS")
+            user32.AppendMenuW(menu, _MF_STRING, _CMD_OPEN_DATA, "Ouvrir le dossier des données")
             user32.AppendMenuW(menu, _MF_STRING, _CMD_OPEN_LOGS, "Ouvrir les logs")
             user32.AppendMenuW(menu, _MF_SEPARATOR, 0, None)
             user32.AppendMenuW(menu, _MF_STRING, _CMD_RESTART, "Redémarrer OsuCoach")
@@ -474,6 +476,9 @@ class _TrayController:
                     webbrowser.open(DASHBOARD_URL)
                 elif cmd == _CMD_OPEN_OVERLAY:
                     webbrowser.open(OVERLAY_URL)
+                elif cmd == _CMD_OPEN_DATA:
+                    DATA_DIR.mkdir(parents=True, exist_ok=True)
+                    os.startfile(str(DATA_DIR))
                 elif cmd == _CMD_OPEN_LOGS:
                     LOG_DIR.mkdir(parents=True, exist_ok=True)
                     os.startfile(str(LOG_DIR))
