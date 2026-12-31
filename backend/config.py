@@ -2,10 +2,20 @@
 
 from pathlib import Path
 import os
+import sys
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
+if getattr(sys, "frozen", False):
+    # En mode exécutable (.exe PyInstaller) :
+    # - les fichiers statiques (frontend) sont dans le bundle _MEIPASS
+    # - les données persistantes (DB, réglages, logs, tosu) vivent à côté de OsuCoach.exe
+    PROJECT_ROOT = Path(sys.executable).resolve().parent
+    BUNDLE_ROOT = Path(getattr(sys, "_MEIPASS", PROJECT_ROOT))
+else:
+    PROJECT_ROOT = Path(__file__).resolve().parent.parent
+    BUNDLE_ROOT = PROJECT_ROOT
+
 DATA_DIR = PROJECT_ROOT / "data"
-FRONTEND_DIR = PROJECT_ROOT / "frontend"
+FRONTEND_DIR = BUNDLE_ROOT / "frontend"
 DB_PATH = DATA_DIR / "osucoach.db"
 
 TOSU_HOST = os.getenv("OSUCOACH_TOSU_HOST", "127.0.0.1")

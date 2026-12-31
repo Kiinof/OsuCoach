@@ -560,9 +560,11 @@ def main() -> None:
         # Premier lancement sur un nouveau PC : télécharge et lance tosu en arrière-plan
         threading.Thread(target=_boot_tosu, name="osucoach-tosu-setup", daemon=True).start()
 
-    # 2) Démarre Uvicorn dans un thread dédié (0 console)
+    # 2) Démarre Uvicorn dans un thread dédié (0 console) — import direct compatible PyInstaller (.exe)
+    from .main import app as fastapi_app
+
     config = uvicorn.Config(
-        "backend.main:app",
+        fastapi_app,
         host=APP_HOST,
         port=APP_PORT,
         reload=False,
@@ -577,6 +579,8 @@ def main() -> None:
 
     # 3) Ouvre uniquement le Dashboard OsuCoach dès que le serveur répond
     def _open_when_ready() -> None:
+        if os.getenv("OSUCOACH_NO_BROWSER", "").strip().lower() in ("1", "true", "yes"):
+            return
         for _ in range(30):
             if _is_port_open(APP_HOST, APP_PORT, timeout=0.2):
                 webbrowser.open(DASHBOARD_URL)
@@ -631,14 +635,24 @@ def main() -> None:
             pass
 
     if restart_requested:
-        pythonw = PROJECT_ROOT / ".venv" / "Scripts" / "pythonw.exe"
-        exe = str(pythonw if pythonw.is_file() else Path(sys.executable))
-        subprocess.Popen(
-            [exe, "-m", "backend.launcher"],
-            cwd=str(PROJECT_ROOT),
-            creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0,
-        )
+        creationflags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
+        if getattr(sys, "frozen", False):
+            subprocess.Popen(
+                [sys.executable],
+                cwd=str(PROJECT_ROOT),
+                creationflags=creationflags,
+            )
+        else:
+            pythonw = PROJECT_ROOT / ".venv" / "Scripts" / "pythonw.exe"
+            exe = str(pythonw if pythonw.is_file() else Path(sys.executable))
+            subprocess.Popen(
+                [exe, "-m", "backend.launcher"],
+                cwd=str(PROJECT_ROOT),
+                creationflags=creationflags,
+            )
 
 
 if __name__ == "__main__":
+    import multiprocessing
+    multiprocessing.freeze_support()
     main()
