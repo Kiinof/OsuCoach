@@ -847,3 +847,83 @@ def test_launcher_disables_tosu_dashboard_and_creates_tray_icon(tmp_path: Path) 
         assert hicon != 0
         ctypes.windll.user32.DestroyIcon.argtypes = [ctypes.c_void_p]
         ctypes.windll.user32.DestroyIcon(ctypes.c_void_p(hicon))
+
+
+def test_launcher_auto_download_tosu_and_resolve(tmp_path: Path, monkeypatch) -> None:
+    import io
+    import sys
+    import zipfile
+    import backend.launcher as lm
+
+    # 1) Résolution prioritaire : si default_dir contient tosu.exe, il est choisi sans téléchargement
+    def_dir = tmp_path / "docs_tosu"
+    loc_dir = tmp_path / "local_tosu"
+    def_dir.mkdir()
+    (def_dir / "tosu.exe").write_bytes(b"MZ")
+    monkeypatch.delenv("OSUCOACH_TOSU_DIR", raising=False)
+    assert lm.resolve_tosu_dir(default_dir=def_dir, local_dir=loc_dir) == def_dir
+
+    # 2) Sélection de l'asset Windows officiel (ignore linux et overlay)
+    picked = lm._select_windows_tosu_asset(
+        {
+            "assets": [
+                {"name": "tosu-linux-v4.27.0.zip", "browser_download_url": "https://example/linux.zip"},
+                {"name": "tosu-overlay-v4.27.0.zip", "browser_download_url": "https://example/overlay.zip"},
+                {"name": "tosu-windows-v4.27.0.zip", "browser_download_url": "https://example/win.zip"},
+            ]
+        }
+    )
+    assert picked == ("tosu-windows-v4.27.0.zip", "https://example/win.zip")
+
+    # 3) Test complet download_latest_tosu avec zip en mémoire (zéro réseau)
+    if sys.platform == "win32":
+        zbuf = io.BytesIO()
+        with zipfile.ZipFile(zbuf, "w") as zf:
+            zf.writestr("tosu.exe", b"MZ_FAKE_TOSU")
+        zip_bytes = zbuf.getvalue()
+
+        class _FakeStream:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def raise_for_status(self):
+                return None
+
+            def iter_bytes(self, chunk_size=131072):
+                yield zip_bytes
+
+        class _FakeResp:
+            def raise_for_status(self):
+                return None
+
+            def json(self):
+                return {
+                    "assets": [
+                        {"name": "tosu-windows-v4.27.0.zip", "browser_download_url": "https://example/win.zip"}
+                    ]
+                }
+
+        class _FakeClient:
+            def __init__(self, *args, **kwargs):
+                pass
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def get(self, url):
+                return _FakeResp()
+
+            def stream(self, method, url, timeout=None):
+                return _FakeStream()
+
+        monkeypatch.setattr(lm.httpx, "Client", _FakeClient)
+        out_dir = lm.download_latest_tosu(loc_dir)
+        assert out_dir == loc_dir
+        assert (loc_dir / "tosu.exe").is_file()
+        assert "OPEN_DASHBOARD_ON_STARTUP=false" in (loc_dir / "tosu.env").read_text(encoding="utf-8")

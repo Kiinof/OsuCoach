@@ -13,9 +13,11 @@ import sys
 import threading
 import time
 import webbrowser
+import zipfile
 from pathlib import Path
 from typing import Optional
 
+import httpx
 import uvicorn
 
 from .config import APP_HOST, APP_PORT, DATA_DIR, PROJECT_ROOT, TOSU_HOST, TOSU_PORT
@@ -23,6 +25,8 @@ from .config import APP_HOST, APP_PORT, DATA_DIR, PROJECT_ROOT, TOSU_HOST, TOSU_
 DEFAULT_TOSU_DIR = Path(
     os.getenv("OSUCOACH_TOSU_DIR") or (Path.home() / "Documents" / "tosu")
 )
+LOCAL_TOSU_DIR = DATA_DIR / "tosu"
+TOSU_LATEST_RELEASE_API = "https://api.github.com/repos/tosuapp/tosu/releases/latest"
 LOG_DIR = DATA_DIR / "logs"
 PID_FILE = DATA_DIR / "osucoach.pid"
 DASHBOARD_URL = f"http://{APP_HOST}:{APP_PORT}/"
@@ -66,9 +70,11 @@ def _is_port_open(host: str, port: int, timeout: float = 0.25) -> bool:
 def ensure_tosu_no_auto_browser(tosu_dir: Path = DEFAULT_TOSU_DIR) -> bool:
     """S'assure que OPEN_DASHBOARD_ON_STARTUP=false dans tosu.env pour éviter l'ouverture de :24050."""
     env_path = tosu_dir / "tosu.env"
-    if not env_path.is_file():
-        return False
     try:
+        tosu_dir.mkdir(parents=True, exist_ok=True)
+        if not env_path.is_file():
+            env_path.write_text("OPEN_DASHBOARD_ON_STARTUP=false\n", encoding="utf-8")
+            return True
         text = env_path.read_text(encoding="utf-8", errors="ignore")
         if re.search(r"(?m)^OPEN_DASHBOARD_ON_STARTUP\s*=\s*false\s*$", text, re.IGNORECASE):
             return True
@@ -86,6 +92,107 @@ def ensure_tosu_no_auto_browser(tosu_dir: Path = DEFAULT_TOSU_DIR) -> bool:
         return True
     except Exception:
         return False
+
+
+def resolve_tosu_dir(
+    default_dir: Path = DEFAULT_TOSU_DIR,
+    local_dir: Path = LOCAL_TOSU_DIR,
+) -> Optional[Path]:
+    """Trouve un dossier existant contenant tosu.exe (env -> Documents/tosu -> data/tosu)."""
+    candidates: list[Path] = []
+    env_custom = os.getenv("OSUCOACH_TOSU_DIR", "").strip()
+    if env_custom:
+        candidates.append(Path(env_custom))
+    candidates.extend([default_dir, local_dir])
+
+    seen: set[str] = set()
+    for cand in candidates:
+        key = str(cand).lower()
+        if key in seen:
+            continue
+        seen.add(key)
+        if (cand / "tosu.exe").is_file():
+            return cand
+    return None
+
+
+def _select_windows_tosu_asset(release_json: dict) -> Optional[tuple[str, str]]:
+    """Sélectionne l'archive Windows standard (tosu-windows-*.zip, hors tosu-overlay)."""
+    assets = release_json.get("assets") or []
+    for asset in assets:
+        name = str(asset.get("name") or "")
+        url = str(asset.get("browser_download_url") or "")
+        low = name.lower()
+        if low.startswith("tosu-windows") and low.endswith(".zip") and "overlay" not in low and url:
+            return name, url
+    return None
+
+
+def _safe_extract_zip(zip_path: Path, dest_dir: Path) -> None:
+    """Extrait une archive zip dans dest_dir en bloquant toute traversée de chemin (ZipSlip)."""
+    dest_resolved = dest_dir.resolve()
+    with zipfile.ZipFile(zip_path, "r") as zf:
+        for member in zf.infolist():
+            member_path = (dest_resolved / member.filename).resolve()
+            if not str(member_path).startswith(str(dest_resolved)):
+                raise ValueError(f"Chemin zip invalide ignoré : {member.filename}")
+        zf.extractall(dest_resolved)
+
+
+def download_latest_tosu(target_dir: Path = LOCAL_TOSU_DIR) -> Optional[Path]:
+    """Télécharge automatiquement la dernière release Windows de tosu depuis GitHub dans data/tosu/."""
+    logger = logging.getLogger("osucoach.launcher")
+    if sys.platform != "win32":
+        return None
+
+    target_dir.mkdir(parents=True, exist_ok=True)
+    tmp_zip = target_dir / "_tosu_download.zip.part"
+    headers = {
+        "User-Agent": "OsuCoach-AutoSetup",
+        "Accept": "application/vnd.github+json",
+    }
+
+    try:
+        with httpx.Client(headers=headers, follow_redirects=True, timeout=30.0) as client:
+            rel_resp = client.get(TOSU_LATEST_RELEASE_API)
+            rel_resp.raise_for_status()
+            picked = _select_windows_tosu_asset(rel_resp.json())
+            if not picked:
+                logger.warning("Aucun asset Windows trouvé dans la dernière release tosu.")
+                return None
+            asset_name, download_url = picked
+            logger.info("Téléchargement automatique de %s...", asset_name)
+
+            with client.stream("GET", download_url, timeout=120.0) as dl:
+                dl.raise_for_status()
+                with tmp_zip.open("wb") as out_fh:
+                    for chunk in dl.iter_bytes(chunk_size=131072):
+                        if chunk:
+                            out_fh.write(chunk)
+
+        _safe_extract_zip(tmp_zip, target_dir)
+        tmp_zip.unlink(missing_ok=True)
+
+        # Certains zips peuvent extraire dans un sous-dossier : localise tosu.exe
+        if (target_dir / "tosu.exe").is_file():
+            resolved_dir = target_dir
+        else:
+            found_exe = next(target_dir.rglob("tosu.exe"), None)
+            if not found_exe:
+                logger.warning("tosu.exe introuvable après extraction de l'archive.")
+                return None
+            resolved_dir = found_exe.parent
+
+        ensure_tosu_no_auto_browser(resolved_dir)
+        logger.info("tosu installé automatiquement dans %s", resolved_dir)
+        return resolved_dir
+    except Exception as exc:
+        logger.warning("Téléchargement automatique de tosu impossible (%s) — mode Simulation reste dispo.", exc)
+        try:
+            tmp_zip.unlink(missing_ok=True)
+        except Exception:
+            pass
+        return None
 
 
 def _is_tosu_running() -> bool:
@@ -106,12 +213,23 @@ def _is_tosu_running() -> bool:
         return False
 
 
-def start_tosu_hidden(tosu_dir: Path = DEFAULT_TOSU_DIR) -> Optional[subprocess.Popen]:
-    """Démarre tosu.exe sans AUCUNE console visible et sans ouvrir sa page web."""
-    ensure_tosu_no_auto_browser(tosu_dir)
+def start_tosu_hidden(
+    tosu_dir: Optional[Path] = None,
+    *,
+    auto_download: bool = True,
+) -> Optional[subprocess.Popen]:
+    """Démarre tosu.exe sans AUCUNE console visible et sans ouvrir sa page web (télécharge si absent)."""
     if _is_tosu_running():
         return None
-    tosu_exe = tosu_dir / "tosu.exe"
+
+    chosen_dir = tosu_dir if (tosu_dir and (tosu_dir / "tosu.exe").is_file()) else resolve_tosu_dir()
+    if chosen_dir is None and auto_download:
+        chosen_dir = download_latest_tosu(LOCAL_TOSU_DIR)
+    if chosen_dir is None:
+        return None
+
+    ensure_tosu_no_auto_browser(chosen_dir)
+    tosu_exe = chosen_dir / "tosu.exe"
     if not tosu_exe.is_file():
         return None
 
@@ -121,7 +239,7 @@ def start_tosu_hidden(tosu_dir: Path = DEFAULT_TOSU_DIR) -> Optional[subprocess.
     try:
         proc = subprocess.Popen(
             [str(tosu_exe)],
-            cwd=str(tosu_dir),
+            cwd=str(chosen_dir),
             stdin=subprocess.DEVNULL,
             stdout=tosu_log,
             stderr=subprocess.STDOUT,
@@ -424,12 +542,23 @@ def main() -> None:
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     PID_FILE.write_text(str(os.getpid()), encoding="utf-8")
 
-    # 1) Lance tosu en mode silencieux (0 console, 0 page web tosu)
-    tosu_proc = start_tosu_hidden()
-    if tosu_proc is not None:
-        logger.info("tosu démarré silencieusement (PID %d).", tosu_proc.pid)
+    # 1) Lance tosu en arrière-plan (silencieux ; télécharge automatiquement si absent sans bloquer le dashboard)
+    tosu_holder: dict[str, Optional[subprocess.Popen]] = {"proc": None}
+
+    def _boot_tosu() -> None:
+        proc = start_tosu_hidden(auto_download=True)
+        tosu_holder["proc"] = proc
+        if proc is not None:
+            logger.info("tosu démarré silencieusement (PID %d).", proc.pid)
+        else:
+            logger.info("tosu déjà actif ou non démarré (reconnexion auto active).")
+
+    if resolve_tosu_dir() is not None:
+        # Déjà installé en local : démarrage direct avant Uvicorn (~0.3s)
+        _boot_tosu()
     else:
-        logger.info("tosu déjà actif ou introuvable dans %s.", DEFAULT_TOSU_DIR)
+        # Premier lancement sur un nouveau PC : télécharge et lance tosu en arrière-plan
+        threading.Thread(target=_boot_tosu, name="osucoach-tosu-setup", daemon=True).start()
 
     # 2) Démarre Uvicorn dans un thread dédié (0 console)
     config = uvicorn.Config(
@@ -461,13 +590,14 @@ def main() -> None:
     def _stop_all() -> None:
         logger.info("Arrêt d'OsuCoach demandé.")
         server.should_exit = True
-        if tosu_proc is not None and tosu_proc.poll() is None:
+        proc = tosu_holder.get("proc")
+        if proc is not None and proc.poll() is None:
             try:
-                tosu_proc.terminate()
-                tosu_proc.wait(timeout=2.0)
+                proc.terminate()
+                proc.wait(timeout=2.0)
             except Exception:
                 try:
-                    tosu_proc.kill()
+                    proc.kill()
                 except Exception:
                     pass
 

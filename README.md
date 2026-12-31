@@ -4,7 +4,10 @@ Application locale ultra-légère connectée à **tosu** (`ws://127.0.0.1:24050`
 
 ## Démarrage rapide
 
-Double-cliquez sur **`OsuCoach.vbs`** (zéro fenêtre console) ou **`start.bat`** : il démarre silencieusement **`tosu.exe`** (sans ouvrir sa page web `:24050`) puis le serveur OsuCoach en arrière-plan, place une **icône rose osu! dans la barre des tâches** (clic droit pour ouvrir le dashboard, les logs, redémarrer ou quitter proprement), et ouvre uniquement le dashboard :
+Double-cliquez sur **`OsuCoach.vbs`** (zéro fenêtre console) ou **`start.bat`** :
+- Si **`tosu.exe`** est déjà présent (`Documents\tosu` ou `data\tosu`), il le démarre silencieusement (sans ouvrir sa page web `:24050`).
+- Si **`tosu.exe`** n'est pas encore installé sur le PC, OsuCoach **télécharge automatiquement la dernière release Windows officielle de `tosu`** dans `data/tosu/` en arrière-plan dès le 1er lancement !
+- Place une **icône rose osu! dans la barre des tâches** (clic droit pour ouvrir le dashboard, les logs, redémarrer ou quitter proprement), et ouvre uniquement le dashboard :
 - **Dashboard Post-Map & Progression** : `http://127.0.0.1:8765/`
 - **Overlay Transparent (OBS Browser Source)** : `http://127.0.0.1:8765/overlay`
 - **Overlay Fond Noir (fenêtre sans bordure)** : `http://127.0.0.1:8765/overlay?bg=black`
