@@ -24,7 +24,7 @@ from .ai_coach import (
     save_ai_settings,
 )
 from .analyzer import COACHING_VERSION, analyze_run, populate_local_coaching
-from .config import APP_HOST, APP_PORT, FRONTEND_DIR, UI_BROADCAST_HZ
+from .config import APP_HOST, APP_PORT, BUILD_VERSION, FRONTEND_DIR, UI_BROADCAST_HZ
 from .database import CoachDatabase
 from .profile_analytics import (
     add_custom_goal,
@@ -39,6 +39,7 @@ from .replay_store import build_replay_payload, calibrate_replay_dict, compress_
 from .session_recap import build_session_recap
 from .simulator import RunSimulator
 from .tosu_client import TosuClient
+from .updater import updater
 
 logging.basicConfig(
     level=logging.INFO,
@@ -171,7 +172,7 @@ async def lifespan(app: FastAPI):
         await asyncio.gather(broadcaster, return_exceptions=True)
 
 
-app = FastAPI(title="OsuCoach", version="0.2.0", lifespan=lifespan)
+app = FastAPI(title="OsuCoach", version=BUILD_VERSION, lifespan=lifespan)
 
 
 @app.middleware("http")
@@ -201,6 +202,7 @@ async def serve_overlay() -> FileResponse:
 async def get_status() -> dict[str, Any]:
     snap = engine.get_snapshot().to_dict()
     return {
+        "version": BUILD_VERSION,
         "tosu_connected": engine.tosu_connected,
         "mode": engine.mode,
         "simulator_running": simulator.is_running,
@@ -208,8 +210,25 @@ async def get_status() -> dict[str, Any]:
         "cursor_tracking": engine.cursor_tracker.has_reliable_movement,
         "display_info": engine.cursor_tracker.get_display_info(),
         "ai_provider": load_ai_settings().get("provider", "local"),
+        "update": updater.get_status(),
         "snapshot": snap,
     }
+
+
+@app.get("/api/update/status")
+async def get_update_status() -> dict[str, Any]:
+    return updater.get_status()
+
+
+@app.post("/api/update/check")
+async def trigger_update_check() -> dict[str, Any]:
+    import threading
+    threading.Thread(
+        target=lambda: updater.check_now(auto_apply=True),
+        name="osucoach-api-update",
+        daemon=True,
+    ).start()
+    return updater.get_status()
 
 
 @app.get("/api/runs")

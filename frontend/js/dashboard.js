@@ -4505,10 +4505,54 @@
     }
   });
 
+  // ==================== AUTO-UPDATE & VERSION ====================
+  let initialAppVersion = null;
+  let lastUpdateToastState = null;
+
+  async function syncAppVersionAndUpdate(isReconnect = false) {
+    try {
+      const st = await fetch("/api/status").then((r) => r.json());
+      const ver = st.version || null;
+      if (ver) {
+        const lbl = $("app-version-label");
+        if (lbl) lbl.textContent = `osu!lazer · v${ver}`;
+        if (initialAppVersion === null) {
+          initialAppVersion = ver;
+        } else if (isReconnect && ver !== initialAppVersion) {
+          showToast(`OsuCoach mis à jour vers v${ver} — rechargement...`);
+          setTimeout(() => window.location.reload(), 900);
+          return;
+        }
+      }
+      const upd = st.update;
+      if (!upd) return;
+      if (upd.just_updated_to && !sessionStorage.getItem("osucoach_updated_toast_" + upd.just_updated_to)) {
+        sessionStorage.setItem("osucoach_updated_toast_" + upd.just_updated_to, "1");
+        showToast(`OsuCoach mis à jour automatiquement vers v${upd.just_updated_to} !`);
+      }
+      if (upd.state && upd.state !== lastUpdateToastState) {
+        if (upd.state === "downloading") {
+          showToast(`Mise à jour v${upd.latest_version || ""} en cours de téléchargement...`);
+          lastUpdateToastState = upd.state;
+        } else if (upd.state === "waiting_for_idle") {
+          showToast(`Mise à jour v${upd.latest_version || ""} prête (redémarrage à la fin de la map).`);
+          lastUpdateToastState = upd.state;
+        } else if (upd.state === "installing") {
+          showToast(`Installation d'OsuCoach v${upd.latest_version || ""}...`);
+          lastUpdateToastState = upd.state;
+        }
+      }
+    } catch {
+      // Ignore pendant un redémarrage
+    }
+  }
+
   // ==================== INIT ====================
   async function init() {
     renderWiki();
     await loadAiSettings();
+    syncAppVersionAndUpdate(false);
+    setInterval(() => syncAppVersionAndUpdate(false), 15000);
     const latestRes = await fetch("/api/runs/latest").then((r) => r.json());
     if (latestRes.report) {
       renderReport(latestRes.report);
@@ -4530,6 +4574,8 @@
         if (!ok) {
           $("conn-pill").dataset.state = "offline";
           $("conn-label").textContent = "Reconnexion...";
+        } else {
+          syncAppVersionAndUpdate(true);
         }
       },
     });

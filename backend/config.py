@@ -4,6 +4,17 @@ from pathlib import Path
 import os
 import sys
 
+APP_VERSION = "0.2"
+GITHUB_REPO = os.getenv("OSUCOACH_GITHUB_REPO", "Kiinof/OsuCoach")
+
+try:
+    from . import _build_info  # type: ignore[attr-defined]
+    BUILD_VERSION: str = str(getattr(_build_info, "BUILD_VERSION", APP_VERSION))
+    BUILD_COMMIT: str = str(getattr(_build_info, "BUILD_COMMIT", ""))
+except Exception:
+    BUILD_VERSION = APP_VERSION
+    BUILD_COMMIT = ""
+
 if getattr(sys, "frozen", False):
     # En mode exécutable (.exe PyInstaller) :
     # - les fichiers statiques (frontend) sont dans le bundle _MEIPASS
